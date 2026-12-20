@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1117">
+<title>Grid 2WAY — Kalkulator Avg · Pyr · Hybrid</title>
+<style>
+  :root{
+    --bg:#0e1117; --card:#171c26; --card2:#1e2531; --line:#2a3242;
+    --txt:#e7ecf3; --muted:#8b94a7; --accent:#4fc3f7; --pos:#22c55e; --neg:#ef4444;
+    --warn:#f59e0b; --input-bg:#11161f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  body{padding-bottom:76px;-webkit-tap-highlight-color:transparent}
+  header{padding:clamp(14px,3vw,20px) clamp(14px,4vw,22px) 10px;max-width:780px;margin:0 auto}
+  h1{font-size:clamp(1.05rem,4.6vw,1.45rem);font-weight:800;letter-spacing:.2px}
+  h1 .h-sub{display:block;font-size:.72em;font-weight:500;color:var(--muted);margin-top:3px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:clamp(.68rem,2.9vw,.78rem);color:var(--muted)}
+  .chip b{color:var(--txt);font-weight:700}
+  main{max-width:780px;margin:0 auto;padding:0 clamp(12px,3.5vw,22px) 18px}
+  section.tab{display:none}
+  section.tab.active{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+  .card h2{font-size:clamp(.86rem,3.6vw,1rem);margin-bottom:10px;display:flex;align-items:center;gap:7px}
+  .card h2 .tag{font-size:.62rem;font-weight:700;letter-spacing:.6px;color:var(--bg);background:var(--accent);border-radius:5px;padding:2px 6px}
+  .card h2 .tag.grn{background:var(--pos)} .card h2 .tag.red{background:var(--neg)}
+  .subnote{font-size:clamp(.68rem,3vw,.78rem);color:var(--muted);line-height:1.55;margin-top:8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (min-width:560px){.grid2{grid-template-columns:1fr 1fr 1fr}}
+  .stat{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+  .stat .k{font-size:clamp(.62rem,2.8vw,.72rem);color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .stat .v{font-size:clamp(.95rem,4.4vw,1.15rem);font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+  .v.pos{color:var(--pos)} .v.neg{color:var(--neg)}
+  .fld{margin-top:10px}
+  .fld label{display:block;font-size:clamp(.72rem,3vw,.8rem);color:var(--muted);margin-bottom:5px}
+  .fld label b{color:var(--txt);font-weight:600}
+  input,select{width:100%;background:var(--input-bg);border:1px solid var(--line);border-radius:10px;color:var(--txt);
+    padding:11px 12px;font-size:clamp(.88rem,3.6vw,1rem);outline:none;-webkit-appearance:none;appearance:none}
+  select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px}
+  input:focus,select:focus{border-color:var(--accent)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:11px;cursor:pointer;
+    padding:12px 16px;font-size:clamp(.84rem,3.4vw,.95rem);font-weight:700;min-height:46px}
+  .btn.primary{background:var(--accent);color:#06232f}
+  .btn.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+  .btn.danger{background:transparent;color:var(--neg);border:1px solid var(--neg)}
+  .btnrow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .btnrow .btn{flex:1;min-width:130px}
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:10px;-webkit-overflow-scrolling:touch}
+  table{width:100%;border-collapse:collapse;font-size:clamp(.7rem,3vw,.8rem);min-width:520px}
+  th,td{padding:8px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+  th{background:var(--card2);color:var(--muted);font-weight:700;font-size:.82em;position:sticky;top:0}
+  th:first-child,td:first-child{text-align:center}
+  tr:last-child td{border-bottom:none}
+  tfoot td{background:var(--card2);font-weight:800}
+  .pos{color:var(--pos)} .neg{color:var(--neg)}
+  .tagcell{color:var(--muted);font-size:.85em}
+  .posrow td:first-child{color:var(--accent)}
+  nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:rgba(14,17,23,.96);
+    border-top:1px solid var(--line);backdrop-filter:blur(8px);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  nav.tabbar button{flex:1;background:none;border:none;color:var(--muted);font-size:clamp(.62rem,2.7vw,.74rem);font-weight:600;
+    display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;cursor:pointer;border-radius:10px}
+  nav.tabbar button .ic{font-size:clamp(1.05rem,4.8vw,1.3rem)}
+  nav.tabbar button.active{color:var(--accent)}
+  nav.tabbar button.active .ic{transform:scale(1.08)}
+  ul.info{margin:6px 0 0 0;padding-left:0;list-style:none}
+  ul.info li{padding:8px 0 8px 18px;position:relative;font-size:clamp(.78rem,3.2vw,.88rem);line-height:1.6;border-bottom:1px dashed var(--line)}
+  ul.info li:last-child{border-bottom:none}
+  ul.info li::before{content:"›";position:absolute;left:2px;color:var(--accent);font-weight:800}
+  .mrow{display:flex;gap:8px;align-items:flex-end}
+  .mrow .fld{flex:1}
+  .mrow .del{flex:0 0 auto;background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--neg);
+    min-width:44px;min-height:44px;font-size:1.05rem;cursor:pointer}
+  .empty{color:var(--muted);text-align:center;padding:16px;font-size:.85rem}
+  .legend{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;font-size:clamp(.66rem,2.9vw,.76rem);color:var(--muted)}
+  .legend span b{font-weight:800}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📐 Grid 2WAY<span class="h-sub">Kalkulator Avg · Pyr · Hybrid — replika logika EA INVINITY PRIME 5</span></h1>
+  <div class="chips" id="chips"></div>
+</header>
+
+<main>
+
+<!-- ============ TAB SIMULASI ============ -->
+<section class="tab active" id="tab-simulasi">
+  <div class="card">
+    <h2>📊 Ringkasan <span class="tag" id="tag-strat"></span></h2>
+    <div class="grid2" id="sum-cards"></div>
+    <div class="subnote" id="sum-note"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag red">AWAY</span> Chain Averaging — harga MELAWAN</h2>
+    <div class="subnote" id="note-away"></div>
+    <div class="tbl-wrap"><table id="tbl-away"></table></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag grn">TOWARD</span> Chain Pyramiding — harga MENGUNTUNGKAN</h2>
+    <div class="subnote" id="note-toward"></div>
+    <div class="tbl-wrap"><table id="tbl-toward"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>⚖️ Perbandingan cepat</h2>
+    <div class="tbl-wrap"><table id="tbl-compare"></table></div>
+    <div class="subnote">Baris TOTAL hanya menghitung level dalam batas Max Positions (MaxChain = MaxPos − 1); level di luar batas tetap ditampilkan untuk dipelajari.</div>
+  </div>
+</section>
+
+<!-- ============ TAB BEP MANUAL ============ -->
+<section class="tab" id="tab-bep">
+  <div class="card">
+    <h2>🧮 Posisi berjalan (satu arah)</h2>
+    <div class="grid2">
+      <div class="fld"><label><b>Arah posisi</b></label><select id="m-dir"><option>BUY</option><option>SELL</option></select></div>
+      <div class="fld"><label><b>Harga exit / target</b></label><input id="m-exit" type="number" step="any" inputmode="decimal"></div>
+    </div>
+    <div id="m-rows"></div>
+    <div class="btnrow"><button class="btn ghost" id="m-add">➕ Tambah posisi</button><button class="btn danger" id="m-clear">🗑️ Kosongkan</button></div>
+  </div>
+  <div class="card">
+    <h2>📊 Hasil</h2>
+    <div class="grid2" id="m-out"></div>
+  </div>
+  <div class="card">
+    <h2>➕ Helper — lot tambahan agar BEP pindah</h2>
+    <div class="subnote">q = TotalLot × (BEP_lama − Y) ÷ (Y − X). Untuk menurunkan BEP BUY: harga entry baru X harus DI BAWAH target Y. Hasil dinormalisasi seperti NormalizeLot di EA.</div>
+    <div class="grid2">
+      <div class="fld"><label><b>Harga entry baru (X)</b></label><input id="m-x" type="number" step="any" inputmode="decimal"></div>
+      <div class="fld"><label><b>BEP target (Y)</b></label><input id="m-y" type="number" step="any" inputmode="decimal"></div>
+    </div>
+    <div class="grid2" id="m-helper" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- ============ TAB SETELAN ============ -->
+<section class="tab" id="tab-setting">
+  <div class="card">
+    <h2>🪙 Simbol &amp; akun</h2>
+    <div class="grid2">
+      <div class="fld"><label><b>Point size</b><br>nilai 1 point (XAUUSD 3-digit 0.01 · FX 5-digit 0.00001)</label><input id="s-point" type="number" step="any" inputmode="decimal"></div>
+      <div class="fld"><label><b>USD / point / 1.0 lot</b></label><input id="s-usdpt" type="number" step="any" inputmode="decimal"></div>
+      <div class="fld"><label><b>Margin / 1.0 lot (USD)</b><br>0 = estimasi margin mati</label><input id="s-margin" type="number" step="any" inputmode="decimal"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>⚖️ Lot size <span class="tag">EA: LOT SIZE</span></h2>
+    <div class="grid2">
+      <div class="fld"><label><b>Base lot (FixedLot)</b></label><input id="s-base" type="number" step="any" inputmode="decimal"></div>
+      <div class="fld"><label><b>Min lot broker</b></label><input id="s-minlot" type="number" step="any" inputmode="decimal"></div>
+      <div class="fld"><label><b>Lot step broker</b></label><input id="s-lotstep" type="number" step="any" inputmode="decimal"></div>
+      <div class="fld"><label><b>Max lot size</b></label><input id="s-maxlot" type="number" step="any" inputmode="decimal"></div>
+      <div class="fld"><label><b>Max multiplier</b></label><input id="s-maxmult" type="number" step="any" inputmode="numeric"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>📊 Mode lot <span class="tag">EA: LOT INCREMENT</span></h2>
+    <div class="grid2">
+      <div class="fld"><label><b>Lot mode</b></label><select id="s-lotmode"><option>INCREMENT</option><option>MULTIPLIER</option><option>OFF</option></select></div>
+      <div class="fld"><label><b>Increment mode</b></label><select id="s-incmode"><option>BY_LEVEL</option><option>BY_COUNT</option></select></div>
+      <div class="fld"><label><b>Counter mode</b></label><select id="s-counter"><option>ACCUMULATED</option><option>PER_SIDE</option></select></div>
+      <div class="fld"><label><b>Fixed lot increment</b><br>dipakai mode INCREMENT</label><input id="s-fixedinc" type="number" step="any" inputmode="decimal"></div>
+      <div class="fld"><label><b>Estimasi posisi sisi lain</b><br>untuk BY_COUNT + ACCUMULATED</label><input id="s-otherside" type="number" step="1" inputmode="numeric"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2><span class="tag red">AWAY</span> Averaging — harga melawan</h2>
+    <div class="grid2">
+      <div class="fld"><label><b>Lot multiplier</b><br>default EA 1.1</label><input id="s-avgmult" type="number" step="any" inputmode="decimal"></div>
+      <div class="fld"><label><b>Increment step</b><br>LM naik tiap N level/posisi (default 20)</label><input id="s-avgstep" type="number" step="1" inputmode="numeric"></div>
+      <div class="fld"><label><b>Jarak (points)</b><br>AveragingDistance — dipakai HYBRID</label><input id="s-avgdist" type="number" step="1" inputmode="numeric"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2><span class="tag grn">TOWARD</span> Pyramiding — harga menguntungkan</h2>
+    <div class="grid2">
+      <div class="fld"><label><b>Lot multiplier</b><br>default EA 0.9</label><input id="s-pyrmult" type="number" step="any" inputmode="decimal"></div>
+      <div class="fld"><label><b>Increment step</b><br>default EA 10000</label><input id="s-pyrstep" type="number" step="1" inputmode="numeric"></div>
+      <div class="fld"><label><b>Jarak (points)</b><br>PyramidingDistance — dipakai HYBRID</label><input id="s-pyrdist" type="number" step="1" inputmode="numeric"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>🔁 Grid 2WAY &amp; skenario</h2>
+    <div class="grid2">
+      <div class="fld"><label><b>Jarak grid true (points)</b><br>dipakai KEDUA chain saat strategi 2WAY</label><input id="s-truedist" type="number" step="1" inputmode="numeric"></div>
+      <div class="fld"><label><b>Strategi grid</b></label><select id="s-strat"><option>2WAY</option><option>HYBRID</option></select></div>
+      <div class="fld"><label><b>Arah posisi</b></label><select id="s-dir"><option>BUY</option><option>SELL</option></select></div>
+      <div class="fld"><label><b>Harga entry</b></label><input id="s-entry" type="number" step="any" inputmode="decimal"></div>
+      <div class="fld"><label><b>Max positions / arah</b></label><input id="s-maxpos" type="number" step="1" inputmode="numeric"></div>
+      <div class="fld"><label><b>Harga exit evaluasi P/L</b></label><input id="s-exit" type="number" step="any" inputmode="decimal"></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" id="btn-apply">✅ Terapkan &amp; simpan</button>
+      <button class="btn ghost" id="btn-default">↩️ Reset default EA</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TAB INFO ============ -->
+<section class="tab" id="tab-info">
+  <div class="card">
+    <h2>🔁 Logika EA yang direplikasi</h2>
+    <ul class="info">
+      <li><b>Chain AWAY (Averaging)</b> — saat harga melawan posisi, lot lanjutan memakai parameter AVERAGING (multiplier &amp; step &amp; jarak miliknya).</li>
+      <li><b>Chain TOWARD (Pyramiding)</b> — saat harga menguntungkan, lot lanjutan memakai parameter PYRAMIDING.</li>
+      <li><b>Level multiplier (LM)</b> — BY_LEVEL: LM = INT(level ÷ step) + 1. BY_COUNT: LM = INT((jumlahPosisi + estimasiSisiLain) ÷ step) + 1.</li>
+      <li><b>Mode lot</b> — INCREMENT: Base + (LM−1) × FixedInc. MULTIPLIER: Base × mult^(LM−1), dibatasi MaxMultiplier lalu Base × MaxMultiplier. OFF: selalu Base.</li>
+      <li><b>NormalizeLot</b> — lot dibatasi [MinLot, MaxLotSize] lalu dibulatkan ke kelipatan LotStep. Aplikasi ini memakai aritmetika binary float sama seperti MQL5 di EA.</li>
+      <li><b>BEP / harga average</b> — BEP = Σ(harga open × lot) ÷ Σ(lot), termasuk base order (identik grid.avgPrice di EA: totalCost ÷ totalVolume).</li>
+      <li><b>Jarak antar level</b> — strategi 2WAY: kedua chain memakai GridTrueDistance. HYBRID: chain away = AveragingDistance, chain toward = PyramidingDistance. Untuk SELL, arah level otomatis dibalik.</li>
+      <li><b>P/L @ harga level</b> — DirSign × Σ((harga − open) × lot) × USD/point ÷ point. Belum termasuk spread, komisi, dan swap.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>⚠️ Asumsi &amp; keterbatasan</h2>
+    <ul class="info">
+      <li>Simulator mengasumsikan setiap chain berjalan sendiri dari entry (level n = entry ∓ n × jarak, terisi berurutan). Pada kondisi riil kedua chain bisa bergantian terisi; untuk posisi berjalan gunakan tab <b>BEP</b>.</li>
+      <li>Mode BY_COUNT memakai penghitung gabungan; saat AWAY &amp; TOWARD aktif bersamaan, penghitung naik lebih cepat dari tabel simulasi.</li>
+      <li>Angka margin = Total Lot × Margin per lot (perkiraan kasar untuk cek kecukupan margin, bukan perhitungan broker).</li>
+      <li>Grid tanpa SL berisiko floating loss membengkak saat trend kuat — gunakan batas Max Positions, Max Lot, dan Max Multiplier yang masuk akal.</li>
+      <li>Uji dulu di Strategy Tester MT5 dengan setting yang sama sebelum dipakai di akun riil.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>💡 Tips menyetel strategi</h2>
+    <ul class="info">
+      <li>Chain AWAY boleh agresif (multiplier 1.3–1.5) karena tugasnya menggeser BEP lebih cepat — tapi total lot &amp; margin membengkak eksponensial; pantau kolom Vol Kumulatif dan estimasi margin.</li>
+      <li>Chain TOWARD biasanya konservatif (multiplier ≤ 1.0) supaya lot yang ditambah saat profit tidak memutar BEP ke arah harga.</li>
+      <li>Step besar (20/50) = progresi lot lambat &amp; aman; step 1 = multiplier bekerja di setiap level (agresif).</li>
+      <li>Targetkan floating loss di level terdalam (kolom P/L @ Harga) tetap di bawah batas risiko, mis. 20–30% equity.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>ℹ️ Tentang aplikasi</h2>
+    <div class="subnote">Aplikasi offline — semua perhitungan berjalan di perangkat, tidak ada data yang dikirim ke internet. Setelan tersimpan otomatis di penyimpanan lokal HP (localStorage). Replika logika: CalcLot(), ExecuteGrid2Way(), GetCachedDistance(), NormalizeLot(), grid.avgPrice dari EA INVINITY PRIME 5 (MT5). Pembulatan lot mengikuti semantik MQL5 (binary float), sehingga pada mode MULTIPLIER hasil bisa berbeda 1 lot-step dari Excel pada level yang kena kasus batas — versi ini yang sama dengan EA.</div>
+  </div>
+</section>
+
+</main>
+
+<nav class="tabbar">
+  <button data-tab="simulasi" class="active"><span class="ic">🧭</span>Simulasi</button>
+  <button data-tab="bep"><span class="ic">🧮</span>BEP</button>
+  <button data-tab="setting"><span class="ic">⚙️</span>Setelan</button>
+  <button data-tab="info"><span class="ic">📖</span>Info</button>
+</nav>
+
+<script>
+// ============================ MODEL (pure) ============================
+// MODEL-START
+var DEFAULTS = {
+  point: 0.01, usdPt: 1.0, marginPerLot: 1000,
+  baseLot: 0.01, minLot: 0.01, lotStep: 0.01, maxLot: 10.0, maxMult: 10000,
+  lotMode: 'INCREMENT', incMode: 'BY_LEVEL', counterMode: 'ACCUMULATED',
+  fixedInc: 0.01, otherSide: 0,
+  avgMult: 1.1, avgStep: 20, avgDist: 100,
+  pyrMult: 0.9, pyrStep: 10000, pyrDist: 100,
+  trueDist: 100,
+  strategy: '2WAY', direction: 'BUY',
+  entry: 2700.0, maxPos: 20, exitPrice: 2705.0,
+  nLevels: 25
+};
+
+function normalizeLot(lot, p) {
+  // Semantik MQL5 NormalizeLot: clamp [minLot, MaxLotSize] lalu MathRound ke kelipatan lotStep.
+  var x = lot;
+  if (x < p.minLot) x = p.minLot;
+  if (x > p.maxLot) x = p.maxLot;
+  if (p.lotStep > 0) {
+    var n = Math.floor((x - p.minLot) / p.lotStep + 0.5); // MathRound: half away from zero
+    x = p.minLot + n * p.lotStep;
+  }
+  return Math.round(x * 100) / 100;
+}
+
+function calcLot(lm, p, mult) {
+  // Replika CalcLot(): OFF / INCREMENT / MULTIPLIER + cap MaxMultiplier & Base*MaxMult + NormalizeLot
+  var raw;
+  if (p.lotMode === 'OFF') raw = p.baseLot;
+  else if (p.lotMode === 'INCREMENT') raw = p.baseLot + (lm - 1) * p.fixedInc;
+  else raw = p.baseLot * Math.min(Math.pow(mult, lm - 1), p.maxMult);
+  if (raw > p.baseLot * p.maxMult) raw = p.baseLot * p.maxMult;
+  return normalizeLot(raw, p);
+}
+
+function levelMult(n, p, step) {
+  if (p.incMode === 'BY_LEVEL') return Math.floor(n / step) + 1;
+  var cnt = n + (p.counterMode === 'ACCUMULATED' ? (p.otherSide || 0) : 0);
+  return Math.floor(cnt / step) + 1;
+}
+
+function buildChain(p, away) {
+  var distPts = (p.strategy === '2WAY') ? p.trueDist : (away ? p.avgDist : p.pyrDist);
+  var dist = distPts * p.point;
+  var s = (p.direction === 'BUY') ? 1 : -1;
+  var dir = away ? -s : s;           // AWAY melawan arah, TOWARD searah
+  var mult = away ? p.avgMult : p.pyrMult;
+  var step = Math.max(1, Math.round(away ? p.avgStep : p.pyrStep));
+  var maxChain = Math.max(p.maxPos - 1, 0);
+
+  var rows = [];
+  var vol = p.baseLotN, cost = p.entry * p.baseLotN;
+  var totLot = p.baseLotN, totCost = p.entry * p.baseLotN;
+
+  for (var n = 1; n <= p.nLevels; n++) {
+    var price = p.entry + dir * n * dist;
+    var lm = levelMult(n, p, step);
+    var lot = calcLot(lm, p, mult);
+    vol += lot; cost += price * lot;
+    var bep = vol > 0 ? cost / vol : 0;
+    var pl = (price - p.entry) * p.baseLotN;
+    for (var i = 0; i < rows.length; i++) pl += (price - rows[i].price) * rows[i].lot;
+    pl = s * pl * p.usdPt / p.point;
+    rows.push({ n: n, price: price, lm: lm, lot: lot, vol: vol, bep: bep, pl: pl, dist: n * distPts });
+    if (n <= maxChain) { totLot += lot; totCost += price * lot; }
+  }
+
+  var tot = {
+    lot: totLot,
+    bep: totLot > 0 ? totCost / totLot : 0,
+    plExit: s * ((p.exitPrice - p.entry) * p.baseLotN +
+      rows.filter(function (r) { return r.n <= maxChain; })
+          .reduce(function (acc, r) { return acc + (p.exitPrice - r.price) * r.lot; }, 0)
+    ) * p.usdPt / p.point,
+    margin: p.marginPerLot > 0 ? totLot * p.marginPerLot : null,
+    maxChain: maxChain,
+    distPts: distPts
+  };
+  return { rows: rows, tot: tot };
+}
+
+function calcModel(p0) {
+  var p = Object.assign({}, DEFAULTS, p0 || {});
+  p.baseLotN = normalizeLot(p.baseLot, p);
+  return { p: p, away: buildChain(p, true), toward: buildChain(p, false) };
+}
+
+function manualBep(positions, dirSign, exitPrice, usdPt, point) {
+  var v = 0, c = 0, pl = 0, cnt = 0;
+  for (var i = 0; i < positions.length; i++) {
+    var q = positions[i];
+    if (!(q.price > 0) || !(q.lot > 0)) continue;
+    cnt++; v += q.lot; c += q.price * q.lot;
+    pl += (exitPrice - q.price) * q.lot;
+  }
+  var okExit = exitPrice > 0;
+  var bep = v > 0 ? c / v : null;
+  return {
+    count: cnt, totalLot: v, bep: bep, cost: c,
+    pl: okExit ? pl * dirSign * usdPt / point : null,
+    gap: (bep !== null && okExit) ? (exitPrice - bep) * dirSign / point : null
+  };
+}
+
+function extraLot(totalLot, bep, X, Y, p) {
+  if (!totalLot || bep === null) return { err: 'Isi posisi dulu' };
+  if (!isFinite(X) || !isFinite(Y)) return { err: 'Isi X & Y dulu' };
+  if (Y === X) return { err: 'X harus ≠ Y' };
+  var q = totalLot * (bep - Y) / (Y - X);
+  if (q <= 0) return { raw: 0, norm: 0, note: '0 — tidak perlu menambah' };
+  return { raw: q, norm: normalizeLot(q, p) };
+}
+// MODEL-END
+// =========================== AKHIR MODEL ==============================
+
+if (typeof module !== 'undefined' && module.exports) { module.exports = { DEFAULTS: DEFAULTS, calcModel: calcModel, normalizeLot: normalizeLot, calcLot: calcLot, levelMult: levelMult, manualBep: manualBep, extraLot: extraLot }; }
+
+// ============================== UI CODE ===============================
+(function () {
+  'use strict';
+  var LS_KEY = 'g2w_settings_v1', LS_MANUAL = 'g2w_manual_v1';
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---- state
+  function loadSettings() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (raw) return Object.assign({}, DEFAULTS, JSON.parse(raw));
+    } catch (e) {}
+    return Object.assign({}, DEFAULTS);
+  }
+  var S = loadSettings();
+  var manual = { dir: 'BUY', exit: '', rows: [{ price: '', lot: '' }, { price: '', lot: '' }, { price: '', lot: '' }], x: '', y: '' };
+  try {
+    var rm = localStorage.getItem(LS_MANUAL);
+    if (rm) { var m2 = JSON.parse(rm); if (m2 && m2.rows) manual = Object.assign(manual, m2); if (!manual.rows.length) manual.rows = [{ price: '', lot: '' }]; }
+  } catch (e) {}
+
+  // ---- format
+  function dec(p) { return Math.max(0, Math.round(-Math.log10(p.point || 0.01))); }
+  function fPrice(v, p) { return (v == null || !isFinite(v)) ? '—' : v.toLocaleString('en-US', { minimumFractionDigits: dec(p), maximumFractionDigits: dec(p) }); }
+  function fLot(v) { return (v == null || !isFinite(v)) ? '—' : (Math.round(v * 100) / 100).toFixed(2); }
+  function fUsd(v) { return (v == null || !isFinite(v)) ? '—' : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function fPts(v) { return (v == null || !isFinite(v)) ? '—' : v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+  function cls(v) { return v > 0 ? 'pos' : (v < 0 ? 'neg' : ''); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  // ---- binding settings <-> form
+  var MAP = {
+    's-point': 'point', 's-usdpt': 'usdPt', 's-margin': 'marginPerLot',
+    's-base': 'baseLot', 's-minlot': 'minLot', 's-lotstep': 'lotStep', 's-maxlot': 'maxLot', 's-maxmult': 'maxMult',
+    's-lotmode': 'lotMode', 's-incmode': 'incMode', 's-counter': 'counterMode', 's-fixedinc': 'fixedInc', 's-otherside': 'otherSide',
+    's-avgmult': 'avgMult', 's-avgstep': 'avgStep', 's-avgdist': 'avgDist',
+    's-pyrmult': 'pyrMult', 's-pyrstep': 'pyrStep', 's-pyrdist': 'pyrDist',
+    's-truedist': 'trueDist', 's-strat': 'strategy', 's-dir': 'direction',
+    's-entry': 'entry', 's-maxpos': 'maxPos', 's-exit': 'exitPrice'
+  };
+  function fillForm() {
+    for (var id in MAP) {
+      var el = $(id), v = S[MAP[id]];
+      if (!el) continue;
+      if (el.tagName === 'SELECT') el.value = String(v); else el.value = v;
+    }
+  }
+  function readForm() {
+    for (var id in MAP) {
+      var el = $(id);
+      if (!el) continue;
+      var v = el.value;
+      if (el.tagName === 'SELECT') S[MAP[id]] = v;
+      else {
+        var n = parseFloat(v);
+        S[MAP[id]] = isNaN(n) ? 0 : n;
+      }
+    }
+  }
+  function saveSettings() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {} }
+
+  // ---- render simulasi
+  function chainTable(res, p, tag, tagColor) {
+    var rows = res.rows, tot = res.tot;
+    var h = '<thead><tr><th>Lvl</th><th>Tag</th><th>Harga Level</th><th>LM</th><th>Lot</th><th>Vol Kum</th><th>BEP</th><th>P/L @ Harga (USD)</th></tr></thead>';
+    h += '<tbody>';
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      h += '<tr class="posrow"><td>' + r.n + '</td><td class="tagcell">' + tag + r.n + '</td><td>' + fPrice(r.price, p) +
+        '</td><td>' + r.lm + '</td><td>' + fLot(r.lot) + '</td><td>' + fLot(r.vol) + '</td><td>' + fPrice(r.bep, p) +
+        '</td><td class="' + cls(r.pl) + '">' + fUsd(r.pl) + '</td></tr>';
+    }
+    h += '</tbody><tfoot><tr><td colspan="4" style="text-align:left">TOTAL (≤ MaxChain ' + tot.maxChain + ')</td><td>' + fLot(tot.lot) +
+      '</td><td class="tagcell">—</td><td>' + fPrice(tot.bep, p) + '</td><td class="' + cls(tot.plExit) + '">' + fUsd(tot.plExit) + '</td></tr></tfoot>';
+    return h;
+  }
+
+  function renderSim() {
+    var m = calcModel(S), p = m.p;
+    $('tag-strat').textContent = (p.strategy === '2WAY' ? '2WAY' : 'HYBRID') + ' · ' + p.direction;
+
+    // chips header
+    $('chips').innerHTML =
+      '<span class="chip">Strategi <b>' + esc(p.strategy) + '</b></span>' +
+      '<span class="chip">Arah <b>' + esc(p.direction) + '</b></span>' +
+      '<span class="chip">Entry <b>' + fPrice(p.entry, p) + '</b></span>' +
+      '<span class="chip">Jarak away/toward <b>' + m.away.tot.distPts + ' / ' + m.toward.tot.distPts + ' pts</b></span>' +
+      '<span class="chip">Exit eval <b>' + fPrice(p.exitPrice, p) + '</b></span>' +
+      '<span class="chip">Lot mode <b>' + esc(p.lotMode) + '</b></span>';
+
+    // summary cards
+    function cards(title, res) {
+      var t = res.tot;
+      return '<div class="stat"><div class="k">' + title + ' · total lot</div><div class="v">' + fLot(t.lot) + '</div></div>' +
+        '<div class="stat"><div class="k">' + title + ' · BEP akhir</div><div class="v">' + fPrice(t.bep, p) + '</div></div>' +
+        '<div class="stat"><div class="k">' + title + ' · P/L @ exit</div><div class="v ' + cls(t.plExit) + '">' + fUsd(t.plExit) + '</div></div>' +
+        '<div class="stat"><div class="k">' + title + ' · margin</div><div class="v">' + (t.margin == null ? 'mati' : fUsd(t.margin)) + '</div></div>';
+    }
+    $('sum-cards').innerHTML = cards('AWAY', m.away) + cards('TOWARD', m.toward);
+    $('sum-note').textContent = 'BEP akhir & P/L dihitung dalam batas Max Positions (' + m.away.tot.maxChain + ' level lanjutan + 1 base). ' +
+      'Margin = total lot × ' + fUsd(p.marginPerLot) + (p.marginPerLot > 0 ? '.' : ' (estimasi mati).');
+
+    $('note-away').textContent = 'Level n = Entry − n × ' + m.away.tot.distPts + ' pts (untuk ' + p.direction + '; otomatis dibalik utk sisi lain) · LM = INT(n ÷ ' + Math.round(p.avgStep) + ') + 1 (BY_LEVEL)';
+    $('note-toward').textContent = 'Level n = Entry + n × ' + m.toward.tot.distPts + ' pts (untuk ' + p.direction + ') · LM = INT(n ÷ ' + Math.round(p.pyrStep) + ') + 1 (BY_LEVEL)';
+
+    $('tbl-away').innerHTML = chainTable(m.away, p, 'AVG');
+    $('tbl-toward').innerHTML = chainTable(m.toward, p, 'PYR');
+
+    // compare table: harga level away + lot dua chain + BEP dua chain
+    var h = '<thead><tr><th>Lvl</th><th>Harga (away)</th><th>Lot AVG</th><th>Lot PYR</th><th>Vol Kum AVG</th><th>Vol Kum PYR</th><th>BEP AVG</th><th>BEP PYR</th></tr></thead><tbody>';
+    for (var i = 0; i < m.away.rows.length; i++) {
+      var a = m.away.rows[i], t = m.toward.rows[i];
+      h += '<tr><td>' + a.n + '</td><td>' + fPrice(a.price, p) + '</td><td>' + fLot(a.lot) + '</td><td>' + fLot(t.lot) +
+        '</td><td>' + fLot(a.vol) + '</td><td>' + fLot(t.vol) + '</td><td>' + fPrice(a.bep, p) + '</td><td>' + fPrice(t.bep, p) + '</td></tr>';
+    }
+    h += '</tbody>';
+    $('tbl-compare').innerHTML = h;
+  }
+
+  // ---- render manual BEP
+  function renderManual() {
+    var p = S;
+    $('m-dir').value = manual.dir;
+    $('m-exit').value = manual.exit;
+    var box = $('m-rows');
+    if (!manual.rows.length) box.innerHTML = '<div class="empty">Belum ada posisi — tekan “Tambah posisi”.</div>';
+    else {
+      var h = '';
+      for (var i = 0; i < manual.rows.length; i++) {
+        var r = manual.rows[i];
+        h += '<div class="mrow"><div class="fld"><label><b>#' + (i + 1) + '</b> harga open</label><input type="number" step="any" inputmode="decimal" data-i="' + i + '" data-f="price" value="' + esc(r.price) + '"></div>' +
+          '<div class="fld"><label>lot</label><input type="number" step="any" inputmode="decimal" data-i="' + i + '" data-f="lot" value="' + esc(r.lot) + '"></div>' +
+          '<button class="del" data-del="' + i + '" title="Hapus">✕</button></div>';
+      }
+      box.innerHTML = h;
+    }
+    var exit = parseFloat(manual.exit), sgn = manual.dir === 'BUY' ? 1 : -1;
+    var pos = manual.rows.map(function (r) { return { price: parseFloat(r.price), lot: parseFloat(r.lot) }; });
+    var res = manualBep(pos, sgn, isFinite(exit) ? exit : 0, p.usdPt, p.point);
+    function stat(k, v, c) { return '<div class="stat"><div class="k">' + k + '</div><div class="v ' + (c || '') + '">' + v + '</div></div>'; }
+    $('m-out').innerHTML =
+      stat('Jumlah posisi terisi', String(res.count)) +
+      stat('Total lot', fLot(res.totalLot)) +
+      stat('BEP / harga average', res.bep === null ? '—' : fPrice(res.bep, p)) +
+      stat('P/L total @ exit (USD)', fUsd(res.pl), cls(res.pl)) +
+      stat('Jarak exit dari BEP (pts)', fPts(res.gap)) +
+      stat('Nilai posisi (Σ harga×lot)', fUsd(res.cost));
+    // helper
+    $('m-x').value = manual.x; $('m-y').value = manual.y;
+    var X = parseFloat(manual.x), Y = parseFloat(manual.y);
+    var hx = extraLot(res.totalLot, res.bep, isFinite(X) ? X : NaN, isFinite(Y) ? Y : NaN, p);
+    $('m-helper').innerHTML =
+      stat('Lot tambahan (mentah)', (hx.raw != null) ? hx.raw.toFixed(4) : (hx.note || hx.err || '—')) +
+      stat('Lot tambahan (dinormalisasi)', (hx.norm != null) ? fLot(hx.norm) : (hx.note || hx.err || '—'));
+  }
+
+  function saveManual() { try { localStorage.setItem(LS_MANUAL, JSON.stringify(manual)); } catch (e) {} }
+
+  // ---- tabs
+  var tabs = document.querySelectorAll('nav.tabbar button');
+  function openTab(name) {
+    tabs.forEach(function (b) { b.classList.toggle('active', b.dataset.tab === name); });
+    document.querySelectorAll('section.tab').forEach(function (s) { s.classList.toggle('active', s.id === 'tab-' + name); });
+    window.scrollTo(0, 0);
+  }
+  tabs.forEach(function (b) { b.addEventListener('click', function () { openTab(b.dataset.tab); }); });
+
+  // ---- events
+  $('btn-apply').addEventListener('click', function () { readForm(); saveSettings(); renderSim(); openTab('simulasi'); });
+  $('btn-default').addEventListener('click', function () {
+    S = Object.assign({}, DEFAULTS); fillForm(); saveSettings(); renderSim();
+  });
+  for (var id in MAP) {
+    $(id).addEventListener('change', function () { readForm(); saveSettings(); renderSim(); });
+  }
+  $('m-dir').addEventListener('change', function () { manual.dir = this.value; saveManual(); renderManual(); });
+  $('m-exit').addEventListener('input', function () { manual.exit = this.value; saveManual(); renderManual(); });
+  $('m-x').addEventListener('input', function () { manual.x = this.value; saveManual(); renderManual(); });
+  $('m-y').addEventListener('input', function () { manual.y = this.value; saveManual(); renderManual(); });
+  $('m-add').addEventListener('click', function () {
+    if (manual.rows.length >= 40) return;
+    manual.rows.push({ price: '', lot: '' }); saveManual(); renderManual();
+  });
+  $('m-clear').addEventListener('click', function () {
+    manual.rows = [{ price: '', lot: '' }]; saveManual(); renderManual();
+  });
+  $('m-rows').addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.dataset.i != null && t.dataset.f) {
+      manual.rows[+t.dataset.i][t.dataset.f] = t.value;
+      saveManual(); renderManual();
+      // kembalikan fokus ke input yang sedang diedit
+      var again = document.querySelector('[data-i="' + t.dataset.i + '"][data-f="' + t.dataset.f + '"]');
+      if (again && again !== document.activeElement) { again.focus(); try { again.setSelectionRange(again.value.length, again.value.length); } catch (x) {} }
+    }
+  });
+  $('m-rows').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-del]');
+    if (b) { manual.rows.splice(+b.dataset.del, 1); saveManual(); renderManual(); }
+  });
+
+  // ---- init
+  fillForm();
+  renderSim();
+  renderManual();
+})();
+</script>
+</body>
+</html>
